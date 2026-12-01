@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEON SNAKE — built from one prompt</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; background: #050510; }
+  body {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    color: #e8f6ff;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  h1 {
+    font-size: 64px; letter-spacing: 6px; font-weight: 900;
+    color: #39ff6a;
+    text-shadow: 0 0 18px #39ff6a, 0 0 60px #1affd5;
+    margin-bottom: 8px;
+  }
+  h1 span { color: #ff2fd6; text-shadow: 0 0 18px #ff2fd6, 0 0 60px #ff2fd6; }
+  .sub { font-size: 26px; color: #8fa8c8; letter-spacing: 2px; margin-bottom: 28px; }
+  #hud {
+    display: flex; gap: 60px; margin-bottom: 20px;
+    font-size: 34px; font-weight: 700;
+  }
+  #hud b { color: #39ff6a; }
+  #hud .speed b { color: #ff2fd6; }
+  #wrap {
+    position: relative;
+    width: min(92vw, 900px); height: min(92vw, 900px);
+    border: 2px solid #1c2b4a; border-radius: 16px;
+    box-shadow: 0 0 40px rgba(57,255,106,.25), inset 0 0 60px rgba(0,0,0,.6);
+    background:
+      linear-gradient(rgba(57,255,106,.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(57,255,106,.05) 1px, transparent 1px);
+    background-size: 45px 45px;
+    background-color: #070714;
+  }
+  canvas { display: block; width: 100%; height: 100%; border-radius: 14px; }
+  #over {
+    position: absolute; inset: 0; display: none;
+    flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(5,5,16,.82); border-radius: 14px; text-align: center;
+  }
+  #over h2 {
+    font-size: 84px; color: #ff2f5e; letter-spacing: 4px;
+    text-shadow: 0 0 24px #ff2f5e; margin-bottom: 10px;
+  }
+  #over p { font-size: 36px; color: #e8f6ff; margin-bottom: 8px; }
+  #over .keys { font-size: 28px; color: #8fa8c8; margin-top: 18px; }
+  #hint { margin-top: 22px; font-size: 26px; color: #8fa8c8; letter-spacing: 1px; }
+  #hint b { color: #e8f6ff; }
+</style>
+</head>
+<body>
+  <h1>NEON <span>SNAKE</span></h1>
+  <div class="sub">built from one prompt · no libraries</div>
+  <div id="hud">
+    <div>SCORE <b id="score">0</b></div>
+    <div class="speed">SPEED <b id="speed">1.0&times;</b></div>
+    <div>BEST <b id="best">0</b></div>
+  </div>
+  <div id="wrap">
+    <canvas id="game" width="900" height="900"></canvas>
+    <div id="over">
+      <h2>GAME OVER</h2>
+      <p>Score: <b id="final">0</b></p>
+      <p>Best: <b id="finalBest">0</b></p>
+      <div class="keys">Press SPACE or tap to play again</div>
+    </div>
+  </div>
+  <div id="hint"><b>← ↑ ↓ →</b> or <b>WASD</b> to steer · eat the glowing food</div>
+<script>
+(function () {
+  "use strict";
+  var COLS = 20, ROWS = 20, CELL = 900 / COLS;
+  var canvas = document.getElementById("game");
+  var ctx = canvas.getContext("2d");
+  var scoreEl = document.getElementById("score");
+  var speedEl = document.getElementById("speed");
+  var bestEl = document.getElementById("best");
+  var overEl = document.getElementById("over");
+  var finalEl = document.getElementById("final");
+  var finalBestEl = document.getElementById("finalBest");
+
+  var snake, dir, nextDir, food, score, best, timer, alive, eaten;
+
+  function randCell() {
+    return { x: Math.floor(Math.random() * COLS), y: Math.floor(Math.random() * ROWS) };
+  }
+  function onSnake(p) {
+    for (var i = 0; i < snake.length; i++) if (snake[i].x === p.x && snake[i].y === p.y) return true;
+    return false;
+  }
+  function placeFood() {
+    var p, head = snake[0];
+    do {
+      p = randCell();
+      // never spawn food in the cell directly ahead of the head:
+      // an instant eat right after a turn feels cheap, not earned.
+    } while (onSnake(p) || (p.x === head.x + dir.x && p.y === head.y + dir.y));
+    food = p;
+  }
+  function speedMs() { return Math.max(55, 150 - score * 6); }
+  function speedX() { return (150 / speedMs()).toFixed(1); }
+
+  function reset() {
+    snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
+    dir = { x: 1, y: 0 }; nextDir = dir;
+    score = 0; eaten = 0; alive = true;
+    placeFood();
+    overEl.style.display = "none";
+    updateHud();
+    clearInterval(timer);
+    timer = setInterval(tick, speedMs());
+    draw();
+  }
+
+  function updateHud() {
+    scoreEl.textContent = score;
+    speedEl.textContent = speedX() + "×";
+    bestEl.textContent = best;
+  }
+
+  function tick() {
+    if (!alive) return;
+    dir = nextDir;
+    var head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+    if (head.x < 0 || head.y < 0 || head.x >= COLS || head.y >= ROWS || onSnake(head)) {
+      return gameOver();
+    }
+    snake.unshift(head);
+    if (head.x === food.x && head.y === food.y) {
+      score += 10; eaten++;
+      if (score > best) best = score;
+      placeFood();
+      clearInterval(timer);
+      timer = setInterval(tick, speedMs());
+      updateHud();
+    } else {
+      snake.pop();
+    }
+    draw();
+  }
+
+  function gameOver() {
+    alive = false;
+    clearInterval(timer);
+    finalEl.textContent = score;
+    finalBestEl.textContent = best;
+    overEl.style.display = "flex";
+    draw();
+  }
+
+  function glow(x, y, r, color) {
+    var g = ctx.createRadialGradient(x, y, 1, x, y, r);
+    g.addColorStop(0, color);
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, 900, 900);
+    // food: pulsing magenta orb
+    var pulse = 10 + Math.sin(Date.now() / 180) * 3;
+    var fx = food.x * CELL + CELL / 2, fy = food.y * CELL + CELL / 2;
+    glow(fx, fy, 34, "rgba(255,47,214,.55)");
+    ctx.fillStyle = "#ff2fd6";
+    ctx.beginPath(); ctx.arc(fx, fy, pulse, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.beginPath(); ctx.arc(fx - 3, fy - 3, 3, 0, Math.PI * 2); ctx.fill();
+    // snake: neon green body, brighter head
+    for (var i = snake.length - 1; i >= 0; i--) {
+      var s = snake[i];
+      var cx = s.x * CELL + CELL / 2, cy = s.y * CELL + CELL / 2;
+      var isHead = i === 0;
+      glow(cx, cy, isHead ? 34 : 28, isHead ? "rgba(57,255,106,.5)" : "rgba(26,255,213,.35)");
+      ctx.fillStyle = isHead ? "#a5ffb8" : (i % 2 ? "#39ff6a" : "#1affd5");
+      var pad = isHead ? 4 : 6;
+      var r = CELL / 2 - pad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      if (isHead) {
+        ctx.fillStyle = "#050510";
+        var ex = dir.x, ey = dir.y;
+        var px = -ey, py = ex;
+        ctx.beginPath(); ctx.arc(cx + ex * 9 + px * 7, cy + ey * 9 + py * 7, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx + ex * 9 - px * 7, cy + ey * 9 - py * 7, 4, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+
+  var KEYS = {
+    ArrowUp: { x: 0, y: -1 }, KeyW: { x: 0, y: -1 },
+    ArrowDown: { x: 0, y: 1 }, KeyS: { x: 0, y: 1 },
+    ArrowLeft: { x: -1, y: 0 }, KeyA: { x: -1, y: 0 },
+    ArrowRight: { x: 1, y: 0 }, KeyD: { x: 1, y: 0 }
+  };
+  window.addEventListener("keydown", function (e) {
+    if (e.code === "Space" || e.code === "Enter") {
+      if (!alive) { reset(); }
+      e.preventDefault();
+      return;
+    }
+    var d = KEYS[e.code];
+    if (d && (d.x !== -dir.x || d.y !== -dir.y) && (d.x !== -nextDir.x || d.y !== -nextDir.y)) {
+      nextDir = d;
+      e.preventDefault();
+    }
+  });
+  overEl.addEventListener("click", function () { if (!alive) reset(); });
+
+  // Read-only handle so the video driver can steer the snake toward food
+  // without running it into its own body.
+  window.__snake = {
+    state: function () {
+      return {
+        alive: alive, score: score, eaten: eaten,
+        head: { x: snake[0].x, y: snake[0].y },
+        dir: { x: dir.x, y: dir.y },
+        food: { x: food.x, y: food.y },
+        body: snake.map(function (s) { return { x: s.x, y: s.y }; })
+      };
+    }
+  };
+
+  best = 0;
+  reset();
+})();
+</script>
+</body>
+</html>

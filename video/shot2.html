@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:1080px; height:1920px; background:#050510; overflow:hidden;
+    font-family:"DejaVu Sans Mono",monospace; color:#d8ffe2; }
+  .wrap { padding:170px 64px 0 64px; }
+  .kicker { font-family:"Segoe UI",system-ui,sans-serif; font-size:34px; letter-spacing:8px;
+    color:#8fa8c8; font-weight:700; }
+  h1 { font-family:"Segoe UI",system-ui,sans-serif; font-size:96px; font-weight:900;
+    color:#fff; margin:16px 0 70px 0; line-height:1.05; }
+  h1 span { color:#39ff6a; text-shadow:0 0 26px #39ff6a; }
+  .term { background:#0a0a1e; border:2px solid #24365e; border-radius:28px;
+    box-shadow:0 0 50px rgba(57,255,106,.15); overflow:hidden; }
+  .bar { display:flex; gap:14px; align-items:center; padding:26px 30px;
+    background:#12122a; border-bottom:1px solid #24365e; }
+  .bar i { width:24px; height:24px; border-radius:50%; display:block; }
+  .bar i:nth-child(1){ background:#ff5f57; } .bar i:nth-child(2){ background:#febc2e; }
+  .bar i:nth-child(3){ background:#28c840; }
+  .bar span { margin-left:14px; font-size:28px; color:#8fa8c8; }
+  .body { padding:40px 36px 46px 36px; min-height:760px; }
+  .line { font-size:33px; line-height:1.5; margin-bottom:14px; white-space:pre-wrap; }
+  .line .cmd { color:#fff; }
+  .line .ok { color:#39ff6a; }
+  .line .dim { color:#8fa8c8; }
+  .line .mag { color:#ff2fd6; }
+  .tree { margin-top:26px; border-top:1px dashed #24365e; padding-top:26px; }
+  .tree .line { margin-bottom:6px; }
+  #built { display:none; margin-top:60px; text-align:center; }
+  #built .big { font-family:"Segoe UI",system-ui,sans-serif; font-size:88px; font-weight:900;
+    color:#39ff6a; text-shadow:0 0 30px #39ff6a, 0 0 80px #1affd5; }
+  #built .small { font-size:34px; color:#8fa8c8; margin-top:14px; }
+</style></head>
+<body>
+  <div class="wrap">
+    <div class="kicker">MAKE.FUN · THE AGENT WORKS</div>
+    <h1>While you watch,<br><span>it builds.</span></h1>
+    <div class="term">
+      <div class="bar"><i></i><i></i><i></i><span>agent — zsh</span></div>
+      <div class="body" id="body"></div>
+    </div>
+    <div id="built">
+      <div class="big">✓ GAME BUILT</div>
+      <div class="small">neon snake is ready to play</div>
+    </div>
+  </div>
+<script>
+  var LINES = [
+    '<span class="cmd">$ agent build "neon snake" --one-prompt</span>',
+    '<span class="dim">▸ reading prompt ............ ok</span>',
+    '<span class="dim">▸ scaffolding </span><span class="mag">game/index.html</span>',
+    '<span class="dim">▸ canvas + dark grid ........ </span><span class="ok">done</span>',
+    '<span class="dim">▸ snake · glowing food ..... </span><span class="ok">done</span>',
+    '<span class="dim">▸ score + speed rise ...... </span><span class="ok">done</span>',
+    '<span class="dim">▸ game-over + restart ...... </span><span class="ok">done</span>',
+    '<span class="dim">▸ 1 file · 0 libraries · 0 deps</span>',
+    '<span class="ok">✓ GAME BUILT — neon snake is ready</span>'
+  ];
+  var TREE = [
+    '<span class="dim">game/</span>',
+    '<span class="dim">└── </span><span class="mag">index.html</span><span class="dim">   7.7 KB</span>',
+    '<span class="dim">main.ts · POST.json · README.md</span>'
+  ];
+  var body = document.getElementById("body");
+  var built = document.getElementById("built");
+  window.__set = function (step) {
+    body.innerHTML = "";
+    for (var i = 0; i < Math.min(step, LINES.length); i++) {
+      var d = document.createElement("div");
+      d.className = "line";
+      d.innerHTML = LINES[i];
+      body.appendChild(d);
+    }
+    if (step >= 9) {
+      var t = document.createElement("div");
+      t.className = "tree";
+      TREE.forEach(function (s) {
+        var d = document.createElement("div");
+        d.className = "line";
+        d.innerHTML = s;
+        t.appendChild(d);
+      });
+      body.appendChild(t);
+    }
+    built.style.display = step >= 10 ? "block" : "none";
+  };
+  window.__set(0);
+</script>
+</body></html>

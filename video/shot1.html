@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:1080px; height:1920px; background:#050510; overflow:hidden;
+    font-family:"Segoe UI",system-ui,sans-serif; color:#e8f6ff; }
+  .glow { position:absolute; width:900px; height:900px; border-radius:50%;
+    background:radial-gradient(circle, rgba(57,255,106,.14), transparent 65%);
+    top:-160px; left:90px; }
+  .glow2 { position:absolute; width:800px; height:800px; border-radius:50%;
+    background:radial-gradient(circle, rgba(255,47,214,.12), transparent 65%);
+    bottom:-200px; right:-120px; }
+  .wrap { position:relative; padding:150px 70px 0 70px; }
+  .kicker { font-size:34px; letter-spacing:8px; color:#8fa8c8; font-weight:700; }
+  h1 { font-size:150px; line-height:1.02; font-weight:900; letter-spacing:2px; margin-top:18px; }
+  h1 .g { color:#39ff6a; text-shadow:0 0 30px #39ff6a, 0 0 90px #1affd5; }
+  h1 .m { color:#ff2fd6; text-shadow:0 0 30px #ff2fd6, 0 0 90px #ff2fd6; }
+  .phone { margin-top:80px; background:#0d0d24; border:2px solid #24365e; border-radius:36px;
+    padding:44px 44px 50px 44px; box-shadow:0 0 60px rgba(57,255,106,.18); }
+  .ph-head { display:flex; align-items:center; gap:16px; margin-bottom:28px; }
+  .dot { width:22px; height:22px; border-radius:50%; background:#39ff6a;
+    box-shadow:0 0 16px #39ff6a; }
+  .ph-head span { font-size:30px; color:#8fa8c8; letter-spacing:1px; }
+  .ph-head b { color:#e8f6ff; }
+  #prompt { font-family:"DejaVu Sans Mono",monospace; font-size:37px; line-height:1.55;
+    color:#d8ffe2; min-height:560px; white-space:pre-wrap; word-wrap:break-word; }
+  .caret { display:inline-block; width:20px; height:44px; background:#39ff6a;
+    vertical-align:-6px; box-shadow:0 0 14px #39ff6a; }
+  .foot { margin-top:70px; text-align:center; font-size:46px; font-weight:700; color:#fff; }
+  .foot span { color:#39ff6a; }
+</style></head>
+<body>
+  <div class="glow"></div><div class="glow2"></div>
+  <div class="wrap">
+    <div class="kicker">MAKE.FUN · ONE PROMPT</div>
+    <h1><span class="g">ONE<br>PROMPT.</span><br><span class="m">ONE GAME.</span></h1>
+    <div class="phone">
+      <div class="ph-head"><div class="dot"></div><span><b>my agent</b> · just got this prompt</span></div>
+      <div id="prompt"></div>
+    </div>
+    <div class="foot" id="foot" style="opacity:0">Watch my AI agent <span>build it.</span></div>
+  </div>
+<script>
+  var TEXT = "Build me a tiny browser game: neon snake on a dark grid, arrow keys to steer, glowing food, score and speed rise as you eat, game over screen with restart \u2014 one HTML file, no libraries.";
+  var el = document.getElementById("prompt");
+  var foot = document.getElementById("foot");
+  window.__set = function (n, showFoot) {
+    el.innerHTML = "";
+    var t = TEXT.slice(0, n);
+    el.appendChild(document.createTextNode(t));
+    var c = document.createElement("span");
+    c.className = "caret";
+    el.appendChild(c);
+    foot.style.opacity = showFoot ? 1 : 0;
+  };
+  window.__len = TEXT.length;
+  window.__set(0, false);
+</script>
+</body></html>
